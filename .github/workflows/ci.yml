@@ -1,0 +1,76 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  firmware:
+    name: Firmware (host build, unit tests, sanitizers, cppcheck)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - run: sudo apt-get update && sudo apt-get install -y cppcheck
+      - name: Build and unit tests (warnings are errors)
+        run: |
+          cmake -S firmware -B firmware/build -DCMAKE_BUILD_TYPE=Release
+          cmake --build firmware/build -j
+          cd firmware/build && ctest --output-on-failure
+      - name: Unit tests under AddressSanitizer + UBSan
+        run: |
+          cmake -S firmware -B firmware/build-san -DCMAKE_BUILD_TYPE=Debug -DVOLTGUARD_SANITIZE=ON
+          cmake --build firmware/build-san -j
+          cd firmware/build-san && ctest --output-on-failure
+      - name: Static analysis
+        run: cppcheck --enable=warning,style,performance,portability --std=c11 --error-exitcode=1
+               --suppress=missingIncludeSystem -I firmware/core/include firmware/core/src
+
+  stm32:
+    name: STM32F446 cross-build
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - run: sudo apt-get update && sudo apt-get install -y gcc-arm-none-eabi libnewlib-arm-none-eabi
+      - run: make -C firmware/port/stm32f446
+      - uses: actions/upload-artifact@v7
+        with:
+          name: voltguard_f446
+          path: |
+            firmware/port/stm32f446/build/voltguard_f446.elf
+            firmware/port/stm32f446/build/voltguard_f446.bin
+
+  rtl:
+    name: RTL (Verilator lint, Icarus simulation, Yosys + SKY130 synthesis)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: sudo apt-get update && sudo apt-get install -y iverilog verilator yosys
+      - run: pip install -r sim/requirements.txt
+      - run: make -C rtl lint sim
+      - uses: actions/cache@v6
+        with:
+          path: rtl/synth/.cache
+          key: sky130-hd-tt-0a50d3f1
+      - run: make -C rtl synth
+      - run: cat rtl/synth/reports/summary.json
+
+  simulation:
+    name: Software-in-the-loop (pytest + quick Monte Carlo)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: pip install -r sim/requirements.txt
+      - name: Build the firmware library the simulation loads
+        run: |
+          cmake -S firmware -B firmware/build -DCMAKE_BUILD_TYPE=Release
+          cmake --build firmware/build -j
+      - run: cd sim && python -m pytest -q
+      - run: python sim/scenarios/evaluate.py --quick
+      - run: cat results/evaluation_quick.md >> "$GITHUB_STEP_SUMMARY"

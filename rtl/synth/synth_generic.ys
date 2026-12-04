@@ -1,0 +1,4 @@
+# Technology-independent synthesis: checks synthesizability and reports cell usage.
+read_verilog -sv ../src/vg_pec15.v ../src/vg_afe_rx.v ../src/vg_window_cmp.v ../src/vg_oc_monitor.v ../src/vg_dev_cusum.v ../src/vg_watchdog.v ../src/vg_safety_monitor.v
+synth -top vg_safety_monitor -flatten
+stat
