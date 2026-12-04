@@ -1,0 +1,72 @@
+VERSION ""
+
+NS_ :
+    CM_
+    VAL_
+
+BS_:
+
+BU_: BMS VCU
+
+BO_ 256 VCU_Command: 8 VCU
+ SG_ VCU_Request : 0|2@1+ (1,0) [0|2] "" BMS
+ SG_ VCU_FaultReset : 2|1@1+ (1,0) [0|1] "" BMS
+ SG_ VCU_IscReset : 3|1@1+ (1,0) [0|1] "" BMS
+ SG_ VCU_Alive : 48|4@1+ (1,0) [0|15] "" BMS
+ SG_ VCU_CRC : 56|8@1+ (1,0) [0|255] "" BMS
+
+BO_ 512 BMS_Status: 8 BMS
+ SG_ BMS_State : 0|4@1+ (1,0) [0|5] "" VCU
+ SG_ BMS_ContactorState : 4|4@1+ (1,0) [0|6] "" VCU
+ SG_ BMS_PackVoltage : 8|16@1+ (0.1,0) [0|6553.5] "V" VCU
+ SG_ BMS_PackCurrent : 24|16@1- (0.1,0) [-3276.8|3276.7] "A" VCU
+ SG_ BMS_SOC : 40|8@1+ (0.5,0) [0|100] "%" VCU
+ SG_ BMS_IscRisk : 48|2@1+ (1,0) [0|3] "" VCU
+ SG_ BMS_StatusAlive : 52|4@1+ (1,0) [0|15] "" VCU
+ SG_ BMS_StatusCRC : 56|8@1+ (1,0) [0|255] "" VCU
+
+BO_ 513 BMS_Limits: 8 BMS
+ SG_ BMS_DisCurrentLimit : 0|14@1+ (0.1,0) [0|1638.3] "A" VCU
+ SG_ BMS_ChgCurrentLimit : 14|14@1+ (0.1,0) [0|1638.3] "A" VCU
+ SG_ BMS_DisPowerLimit : 28|12@1+ (0.1,0) [0|409.5] "kW" VCU
+ SG_ BMS_ChgPowerLimit : 40|12@1+ (0.1,0) [0|409.5] "kW" VCU
+ SG_ BMS_LimitsAlive : 52|4@1+ (1,0) [0|15] "" VCU
+ SG_ BMS_LimitsCRC : 56|8@1+ (1,0) [0|255] "" VCU
+
+BO_ 514 BMS_CellStats: 8 BMS
+ SG_ BMS_MaxCellVoltage : 0|16@1+ (0.001,0) [0|65.535] "V" VCU
+ SG_ BMS_MinCellVoltage : 16|16@1+ (0.001,0) [0|65.535] "V" VCU
+ SG_ BMS_MaxCellIndex : 32|8@1+ (1,0) [0|255] "" VCU
+ SG_ BMS_MinCellIndex : 40|8@1+ (1,0) [0|255] "" VCU
+ SG_ BMS_MaxTemp : 48|8@1+ (1,-40) [-40|215] "degC" VCU
+ SG_ BMS_MinTemp : 56|8@1+ (1,-40) [-40|215] "degC" VCU
+
+BO_ 515 BMS_Faults: 8 BMS
+ SG_ BMS_FaultBits : 0|24@1+ (1,0) [0|16777215] "" VCU
+ SG_ BMS_WarningBits : 24|16@1+ (1,0) [0|65535] "" VCU
+ SG_ BMS_NumDtc : 40|8@1+ (1,0) [0|255] "" VCU
+ SG_ BMS_FaultsAlive : 48|4@1+ (1,0) [0|15] "" VCU
+ SG_ BMS_FaultsCRC : 56|8@1+ (1,0) [0|255] "" VCU
+
+BO_ 516 BMS_IscReport: 8 BMS
+ SG_ BMS_IscCell : 0|8@1+ (1,0) [0|255] "" VCU
+ SG_ BMS_IscRisk2 : 8|2@1+ (1,0) [0|3] "" VCU
+ SG_ BMS_IscDetectors : 10|3@1+ (1,0) [0|7] "" VCU
+ SG_ BMS_IscLeakCurrent : 16|16@1+ (0.001,0) [0|65.535] "A" VCU
+ SG_ BMS_IscResistance : 32|16@1+ (0.1,0) [0|6553.5] "Ohm" VCU
+ SG_ BMS_IscAlive : 48|4@1+ (1,0) [0|15] "" VCU
+ SG_ BMS_IscCRC : 56|8@1+ (1,0) [0|255] "" VCU
+
+CM_ BO_ 256 "Vehicle control unit command, 100 ms. E2E: CRC-8 SAE J1850 over [CAN ID low, CAN ID high, bytes 0-6] in byte 7, 4-bit alive counter.";
+CM_ BO_ 512 "BMS status, 100 ms, E2E protected.";
+CM_ BO_ 513 "State of power: current and power limits the inverter and charger must obey, 100 ms, E2E protected.";
+CM_ BO_ 514 "Cell voltage and temperature extremes, 100 ms.";
+CM_ BO_ 515 "Latched faults and active warnings (bit definitions in firmware/core/include/bms_types.h), E2E protected.";
+CM_ BO_ 516 "Internal short circuit detector: suspect cell (255 = none), risk level, detectors that fired (bit0 leak estimator, bit1 rest test, bit2 thermal), estimated leakage current and short resistance.";
+CM_ SG_ 516 BMS_IscRisk2 "0 none, 1 advisory, 2 warning, 3 critical";
+
+VAL_ 256 VCU_Request 0 "None" 1 "Drive" 2 "Charge" ;
+VAL_ 512 BMS_State 0 "Init" 1 "Standby" 2 "Precharge" 3 "Drive" 4 "Charge" 5 "Fault" ;
+VAL_ 512 BMS_ContactorState 0 "Open" 1 "ClosingNeg" 2 "Precharging" 3 "ClosingPos" 4 "Closed" 5 "Opening" 6 "Error" ;
+VAL_ 512 BMS_IscRisk 0 "None" 1 "Advisory" 2 "Warning" 3 "Critical" ;
+VAL_ 516 BMS_IscRisk2 0 "None" 1 "Advisory" 2 "Warning" 3 "Critical" ;

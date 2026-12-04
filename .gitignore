@@ -1,0 +1,25 @@
+# builds
+firmware/build*/
+firmware/port/stm32f446/build/
+rtl/build/
+rtl/synth/.cache/
+rtl/synth/reports/*.log
+rtl/synth/reports/*.stderr
+rtl/synth/reports/sky130.ys
+rtl/tb/vectors/
+*.vcd
+*.vvp
+
+# python
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+
+# quick evaluation output (the full study in results/evaluation.* is committed)
+results/evaluation_quick.*
+
+# editors / OS
+.vscode/
+.idea/
+.DS_Store
