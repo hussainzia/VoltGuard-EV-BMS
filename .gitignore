@@ -23,3 +23,9 @@ results/evaluation_quick.*
 .vscode/
 .idea/
 .DS_Store
+
+# Secrets: never commit
+.env
+secrets.h
+*.pem
+*.key
