@@ -1,4 +1,4 @@
 numpy>=1.24
 matplotlib>=3.7
-cantools>=39
+cantools>=45.3.1
 pytest>=8
